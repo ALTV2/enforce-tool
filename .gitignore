@@ -1,6 +1,7 @@
 # Логи проектов и локальные отчёты
 *.log
 !/example/enforcer.log
+!/example/enforcer-3.5.log
 !/example/enforcer-3.7.log
 dependencyManagement.generated.xml
 enforcer-summary.generated.txt

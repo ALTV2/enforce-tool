@@ -56,6 +56,14 @@ class EnforcerReportTest {
     }
 
     @Test
+    void readsEnforcer35WithThreePathsAndManagedArrow() throws IOException {
+        EnforcerReport.generate(dir, "example/enforcer-3.5.log");
+
+        assertEquals(Files.readAllLines(Paths.get("example/expected-3.5.xml")), output(XML));
+        assertEquals(Files.readAllLines(Paths.get("example/summary-3.5.txt")), output(SUMMARY));
+    }
+
+    @Test
     void readsEnforcer37PathsAndSkipsInlineXmlSuggestions() throws IOException {
         EnforcerReport.generate(dir, "example/enforcer-3.7.log");
         List<String> xml = output(XML);
