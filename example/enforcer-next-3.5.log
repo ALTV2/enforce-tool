@@ -1,0 +1,10 @@
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.dependency.DependencyConvergence failed with message:
+[ERROR] Failed while enforcing releasability.
+[ERROR]
+[ERROR] Dependency convergence error for com.fasterxml.jackson.core:jackson-databind:jar:2.18.3 paths to dependency are:
+[ERROR] +-demo:app:jar:1.0
+[ERROR]   +-com.fasterxml.jackson.core:jackson-databind:jar:2.18.3:compile
+[ERROR] and
+[ERROR] +-demo:app:jar:1.0
+[ERROR]   +-com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.17.2:compile
+[ERROR]     +-com.fasterxml.jackson.core:jackson-databind:jar:2.17.2:compile

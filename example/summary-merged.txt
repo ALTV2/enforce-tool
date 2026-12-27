@@ -1,0 +1,4 @@
+Решение | Артефакт | Предыдущая версия → Итог | Запросы из лога | Модули | Правила
+Сохранено | com.fasterxml.jackson.core:jackson-core | 2.18.3 → 2.18.3 | [] | [] | —
+Добавлено | com.fasterxml.jackson.core:jackson-databind | — → 2.18.3 | [2.17.2, 2.18.3] | [demo:app:1.0] | dependencyConvergence
+Сохранено | org.slf4j:slf4j-api | 2.0.17 → 2.0.17 | [] | [] | —
