@@ -1,0 +1,14 @@
+[INFO] --- enforcer:3.5.0:enforce (enforce) @ app ---
+[WARNING] Rule 0: org.apache.maven.enforcer.rules.dependency.BannedDependencies failed with message:
+Use approved dependencies.
+demo:app:jar:1.0
+   ch.qos.logback:logback-classic:jar:1.5.18
+      ch.qos.logback:logback-core:jar:1.5.18 <--- banned via the exclude/include list
+      org.slf4j:slf4j-api:jar:1.7.36 <--- banned via the exclude/include list
+   com.fasterxml.jackson.core:jackson-core:jar:2.15.3 <--- banned via the exclude/include list
+   com.fasterxml.jackson.core:jackson-databind:jar:2.18.3
+      com.fasterxml.jackson.core:jackson-annotations:jar:2.18.3 <--- banned via the exclude/include list
+      com.fasterxml.jackson.core:jackson-core:jar:2.18.3 <--- banned via the exclude/include list
+   com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.17.2
+      org.yaml:snakeyaml:jar:2.2 <--- banned via the exclude/include list
+      com.fasterxml.jackson.core:jackson-core:jar:2.17.2 <--- banned via the exclude/include list

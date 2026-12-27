@@ -24,11 +24,13 @@ final class EnforcerLog {
 
     static void read(Path path, Map<String, Conflict> result) throws IOException {
         Block block = null;
+        BannedLog bans = new BannedLog();
         boolean found = false;
         try (BufferedReader in = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             String line;
             while ((line = in.readLine()) != null) {
                 line = COLOR.matcher(line).replaceAll("").replace("\uFEFF", "");
+                if (bans.read(line, result)) found = true;
                 Matcher header = HEADER.matcher(line);
                 if (header.find()) {
                     if (block != null) block.finish();
@@ -47,7 +49,7 @@ final class EnforcerLog {
             }
         }
         if (block != null) block.finish();
-        if (!found) System.err.println("Нет блоков requireUpperBoundDeps или dependencyConvergence в " + path);
+        if (!found) System.err.println("Нет поддерживаемых сообщений Maven Enforcer в " + path);
     }
 
     private static class Block {

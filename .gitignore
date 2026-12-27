@@ -3,6 +3,7 @@
 !/example/enforcer.log
 !/example/enforcer-3.5.log
 !/example/enforcer-both-3.5.log
+!/example/enforcer-banned-3.5.log
 !/example/enforcer-next-3.5.log
 !/example/enforcer-3.7.log
 dependencyManagement.generated.xml

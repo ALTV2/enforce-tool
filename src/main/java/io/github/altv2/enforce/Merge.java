@@ -60,6 +60,10 @@ final class Merge {
         for (Node n = dependencies.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (n.getNodeType() == Node.COMMENT_NODE) {
                 String note = n.getNodeValue().trim();
+                if (note.startsWith("bannedDependencies ")) {
+                    BannedLog.add(conflicts, note.split(" ", 3)[1].replace("%2D", "-"));
+                    continue;
+                }
                 direct |= note.equals(EnforcerReport.DIRECT);
                 major |= note.equals(EnforcerReport.MAJOR);
                 Matcher review = REVIEW.matcher(note);
@@ -103,7 +107,11 @@ final class Merge {
             Conflict c = entry.getValue();
             String version = c.version();
             String action;
-            if (c.ambiguous) {
+            if (!c.banned.isEmpty()) {
+                action = c.previous == null ? "Проверить запрет"
+                    : (version == null ? "Запрещённая версия снята" : "Старая версия требует проверки");
+                review++;
+            } else if (c.ambiguous) {
                 action = "Проверить вручную";
                 review++;
             } else if (c.previous == null) {
@@ -125,6 +133,7 @@ final class Merge {
                 .append(" | ").append(c.rules()).append('\n');
         }
 
+        report.append(BannedLog.details(conflicts));
         if (repeated > 0) {
             String hint = "Версия уже была в предыдущем XML. Проверь явную <version> в сервисе,"
                 + " активные профили и версию parent в effective POM.";

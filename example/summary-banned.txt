@@ -1,0 +1,18 @@
+Модули | Артефакт | Выбрано → Максимум | Запрошенные версии | Список модулей | Правила
+1 | ch.qos.logback:logback-core | — → запрет, см. пути ниже | [] | [demo:app:1.0] | bannedDependencies
+1 | com.fasterxml.jackson.core:jackson-annotations | — → запрет, см. пути ниже | [] | [demo:app:1.0] | bannedDependencies
+1 | com.fasterxml.jackson.core:jackson-core | — → запрет, см. пути ниже | [] | [demo:app:1.0] | bannedDependencies
+1 | org.slf4j:slf4j-api | — → запрет, см. пути ниже | [] | [demo:app:1.0] | bannedDependencies
+1 | org.yaml:snakeyaml | — → запрет, см. пути ниже | [] | [demo:app:1.0] | bannedDependencies
+
+bannedDependencies — требуется ручная проверка
+Транзитивная | demo:app:jar:1.0 → ch.qos.logback:logback-classic:jar:1.5.18 → ch.qos.logback:logback-core:jar:1.5.18
+Транзитивная | demo:app:jar:1.0 → com.fasterxml.jackson.core:jackson-databind:jar:2.18.3 → com.fasterxml.jackson.core:jackson-annotations:jar:2.18.3
+Прямая | demo:app:jar:1.0 → com.fasterxml.jackson.core:jackson-core:jar:2.15.3
+Транзитивная | demo:app:jar:1.0 → com.fasterxml.jackson.core:jackson-databind:jar:2.18.3 → com.fasterxml.jackson.core:jackson-core:jar:2.18.3
+Транзитивная | demo:app:jar:1.0 → com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.17.2 → com.fasterxml.jackson.core:jackson-core:jar:2.17.2
+Транзитивная | demo:app:jar:1.0 → ch.qos.logback:logback-classic:jar:1.5.18 → org.slf4j:slf4j-api:jar:1.7.36
+Транзитивная | demo:app:jar:1.0 → com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.17.2 → org.yaml:snakeyaml:jar:2.2
+Прямая — проверь зависимости сервиса и parent. Удали, замени или выбери разрешённую версию.
+Транзитивная — проверь первую библиотеку после модуля. Обнови её или исключи ненужную зависимость.
+Сверь запреты с excludes и includes правила. В логе нет списка разрешённых замен.

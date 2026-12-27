@@ -25,17 +25,32 @@ public class EnforcerReport {
         final SortedSet<String> selected = new TreeSet<>(ORDER);
         final SortedSet<String> requested = new TreeSet<>(ORDER);
         final Set<String> modules = new TreeSet<>();
+        final Set<String> banned = new TreeSet<>(), banPaths = new TreeSet<>();
         boolean direct, ambiguous, majorWarning, convergence, upperBound;
         String previous;
 
         String rules() {
-            if (convergence && upperBound) return "dependencyConvergence, requireUpperBoundDeps";
-            if (convergence) return "dependencyConvergence";
-            return upperBound ? "requireUpperBoundDeps" : "—";
+            StringJoiner rules = new StringJoiner(", ").setEmptyValue("—");
+            if (convergence) rules.add("dependencyConvergence");
+            if (upperBound) rules.add("requireUpperBoundDeps");
+            if (!banned.isEmpty()) rules.add("bannedDependencies");
+            return rules.toString();
         }
 
         // Предыдущая версия — нижняя граница. При равенстве сохраняем её написание.
         String version() {
+            // По списку отклонённых версий нельзя узнать разрешённую замену.
+            if (!banned.isEmpty()) {
+                if (previous == null) return null;
+                for (String coordinate : banned) {
+                    String[] p = coordinate.split(":");
+                    if (p.length == 3 || (p.length == 4 && p[2].equals("jar"))) {
+                        if (new ComparableVersion(previous).compareTo(new ComparableVersion(p[p.length - 1])) == 0)
+                            return null;
+                    }
+                }
+                return previous;
+            }
             if (ambiguous || requested.isEmpty()) return previous;
             return higher(previous, requested.last());
         }
@@ -75,7 +90,7 @@ public class EnforcerReport {
         List<String> ids = new ArrayList<>(conflicts.keySet());
         ids.sort(Comparator.comparingInt(id -> -conflicts.get(id).modules.size()));
         int entries = 0;
-        boolean showRules = conflicts.values().stream().anyMatch(c -> c.convergence);
+        boolean showRules = conflicts.values().stream().anyMatch(c -> c.convergence || !c.banned.isEmpty());
         try (BufferedWriter out = Files.newBufferedWriter(reportFile, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
             out.write("Модули | Артефакт | Выбрано → Максимум | Запрошенные версии | Список модулей"
@@ -83,14 +98,16 @@ public class EnforcerReport {
             for (int i = 0; i < ids.size(); i++) {
                 String id = ids.get(i);
                 Conflict c = conflicts.get(id);
-                String max = c.ambiguous ? "проверить вручную" : c.requested.last();
-                if (!c.ambiguous) entries++;
+                String max = c.version();
+                if (max != null) entries++;
+                else max = c.banned.isEmpty() ? "проверить вручную" : "запрет, см. пути ниже";
                 String row = c.modules.size() + " | " + id + " | "
                     + (c.selected.isEmpty() ? "—" : c.selected) + " → " + max;
                 if (i < 10) System.out.println(row);
                 out.write(row + " | " + c.requested + " | " + c.modules
                     + (showRules ? " | " + c.rules() : "") + "\n");
             }
+            out.write(BannedLog.details(conflicts));
         }
         System.out.println("Артефактов — " + ids.size() + ", из них в XML — " + entries);
     }
@@ -107,7 +124,13 @@ public class EnforcerReport {
         // TreeMap группирует артефакты одного groupId рядом. Вывод стабилен при перестановке логов.
         conflicts.forEach((id, c) -> {
             String max = c.version();
-            if (c.ambiguous || max == null) {
+            if (!c.banned.isEmpty()) {
+                for (String coordinate : c.banned) {
+                    xml.append("    <!-- bannedDependencies ").append(coordinate.replaceAll("-(?=-)", "%2D"))
+                       .append(" — проверить запрет вручную -->\n");
+                }
+                if (max == null) return;
+            } else if (c.ambiguous || max == null) {
                 // Кодируем соседние дефисы обратимо, поскольку в XML-комментарии запрещено «--».
                 xml.append("    <!-- Проверить вручную ").append(id.replaceAll("-(?=-)", "%2D"))
                    .append(" — тип, classifier, диапазон или неполный лог -->\n");
@@ -151,7 +174,7 @@ public class EnforcerReport {
             }
             EnforcerLog.read(path, conflicts);
         }
-        if (conflicts.isEmpty()) throw new IOException("В логе нет распознанных конфликтов requireUpperBoundDeps или dependencyConvergence");
+        if (conflicts.isEmpty()) throw new IOException("В логе нет ошибок requireUpperBoundDeps, dependencyConvergence или bannedDependencies");
         if (merge) {
             Merge.run(directory, Paths.get(args[1]), conflicts);
             return;
@@ -168,6 +191,7 @@ public class EnforcerReport {
             System.out.println("java -jar EnforcerReport.jar enforcer.log [service2.log ...]");
             System.out.println("java -jar EnforcerReport.jar --merge dependencyManagement.generated.xml enforcer-2.log [ещё.log ...]");
             System.out.println("Результат объединения — новый файл dependencyManagement.merged.xml или его нумерованная копия.");
+            System.out.println("Запреты bannedDependencies и пути к ним смотри в текстовой сводке.");
             return;
         }
         try {
