@@ -1,0 +1,12 @@
+[ERROR] Rule 0: org.apache.maven.enforcer.rules.dependency.RequireUpperBoundDeps failed with message:
+[ERROR] Failed while enforcing RequireUpperBoundDeps. The error(s) are [
+[ERROR] Require upper bound dependencies error for com.fasterxml.jackson.core:jackson-core:2.15.3. Paths to dependency are:
+[ERROR] +-demo:service-a:1.0
+[ERROR]   +-com.fasterxml.jackson.core:jackson-databind:2.18.3
+[ERROR]     +-com.fasterxml.jackson.core:jackson-core:2.15.3 (managed) <-- com.fasterxml.jackson.core:jackson-core:2.18.3
+[ERROR] ,
+[ERROR] Require upper bound dependencies error for org.slf4j:slf4j-api:2.0.11. Paths to dependency are:
+[ERROR] +-demo:service-a:1.0
+[ERROR]   +-ch.qos.logback:logback-classic:1.5.18
+[ERROR]     +-org.slf4j:slf4j-api:2.0.11 (managed) <-- org.slf4j:slf4j-api:2.0.17
+[ERROR] ]

@@ -1,0 +1,22 @@
+# Логи проектов и локальные отчёты
+*.log
+!/example/enforcer.log
+dependencyManagement.generated.xml
+enforcer-summary.generated.txt
+
+# Результаты компиляции и настройки IDE
+*.class
+/target/
+/out/
+/classes/
+/.idea/
+*.iml
+.DS_Store
+
+# Локальные параметры и ключи
+.env*
+*.pem
+*.key
+*.p12
+*.jks
+settings.xml
