@@ -1,3 +1,5 @@
+package io.github.altv2.enforce;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -7,7 +9,7 @@ import org.apache.maven.artifact.versioning.ComparableVersion;
 
 /**
  * Запуск на Java 8+  —  java -jar EnforcerReport.jar enforcer.log [другой.log ...]
- * При самостоятельной сборке нужен org.apache.maven:maven-artifact (3.9.12).
+ * Сборка из корня проекта — mvn clean verify.
  * Читаем только готовые логи. Файлы pom.xml остаются без изменений.
  */
 public class EnforcerReport {
@@ -17,6 +19,7 @@ public class EnforcerReport {
     private static final Pattern HEADER = Pattern.compile(
         "(?i)require(?:upperbounddeps| upper bound dependencies) error for\\s+(\\S+)");
     private static final Pattern NODE = Pattern.compile("(?:^|\\s)\\+-\\s*(\\S+)(.*)$");
+    private static final Pattern NEXT_PATH = Pattern.compile("(?:^|\\s)and\\s*$");
     private static final Pattern ARROW = Pattern.compile("\\(managed\\)\\s*<--\\s*(\\S+)");
     private static final Pattern FROM = Pattern.compile("\\(version managed from (.+)\\)\\s*$");
 
@@ -81,6 +84,12 @@ public class EnforcerReport {
                 if (current == null) continue;
                 Matcher node = NODE.matcher(line);
                 if (!node.find()) {
+                    // После and начинается другой путь к тому же артефакту.
+                    if (NEXT_PATH.matcher(line).find()) {
+                        module = null;
+                        depth = 0;
+                        continue;
+                    }
                     // Завершаем блок до встроенных XML-подсказок Enforcer или следующего правила.
                     if (line.trim().endsWith("]") || line.contains("To fix this,") || line.contains("BUILD ")) {
                         if (!higher) current.ambiguous = true;
@@ -135,11 +144,11 @@ public class EnforcerReport {
     }
 
     // В отчёте выше идут конфликты, затрагивающие больше модулей. В консоли только первые десять.
-    private static void report(Map<String, Conflict> conflicts) throws IOException {
+    private static void report(Map<String, Conflict> conflicts, Path reportFile) throws IOException {
         List<String> ids = new ArrayList<>(conflicts.keySet());
         ids.sort(Comparator.comparingInt(id -> -conflicts.get(id).modules.size()));
         int entries = 0;
-        try (BufferedWriter out = Files.newBufferedWriter(REPORT, StandardCharsets.UTF_8,
+        try (BufferedWriter out = Files.newBufferedWriter(reportFile, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
             out.write("Модули | Артефакт | Выбрано → Максимум | Запрошенные версии | Список модулей\n");
             for (int i = 0; i < ids.size(); i++) {
@@ -185,27 +194,32 @@ public class EnforcerReport {
         return xml.append("  </dependencies>\n</dependencyManagement>\n").toString();
     }
 
+    static void generate(Path directory, String... args) throws IOException {
+        Path output = directory.resolve(OUTPUT);
+        Path summary = directory.resolve(REPORT);
+        Map<String, Conflict> conflicts = new TreeMap<>();
+        for (String arg : args) {
+            Path path = Paths.get(arg);
+            for (Path dest : Arrays.asList(output, summary))
+                if (Files.exists(dest) && Files.isSameFile(path, dest))
+                    throw new IOException("Входной файл совпадает с выходным");
+            read(path, conflicts);
+        }
+        if (conflicts.isEmpty()) throw new IOException("В логе нет распознанных конфликтов RequireUpperBoundDeps");
+        report(conflicts, summary);
+        Files.write(output, toXml(conflicts).getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE,
+            StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+        System.out.println("Черновик для проверки — " + output.toAbsolutePath());
+        System.out.println("Все конфликты — " + summary.toAbsolutePath());
+    }
+
     public static void main(String[] args) {
         if (args.length == 0 || args[0].equals("--help")) {
             System.out.println("java -jar EnforcerReport.jar enforcer.log [service2.log ...]");
             return;
         }
         try {
-            Map<String, Conflict> conflicts = new TreeMap<>();
-            for (String arg : args) {
-                Path path = Paths.get(arg);
-                for (Path dest : Arrays.asList(OUTPUT, REPORT))
-                    if (Files.exists(dest) && Files.isSameFile(path, dest))
-                        throw new IOException("Входной файл совпадает с выходным");
-                read(path, conflicts);
-            }
-            if (conflicts.isEmpty()) throw new IOException("В логе нет распознанных конфликтов RequireUpperBoundDeps");
-            report(conflicts);
-            String xml = toXml(conflicts);
-            Files.write(OUTPUT, xml.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS);
-            System.out.println("Черновик для проверки — " + OUTPUT.toAbsolutePath());
-            System.out.println("Все конфликты — " + REPORT.toAbsolutePath());
+            generate(Paths.get(""), args);
         } catch (java.nio.charset.MalformedInputException e) {
             System.err.println("Ожидается лог в UTF-8. Для записи используй mvn -B -l enforcer.log validate");
             System.exit(2);
